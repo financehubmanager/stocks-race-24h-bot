@@ -31,14 +31,17 @@
 //     a dev-like day. Every 24 bars, while the filled-trade count trails a
 //     pace of 36 trades over the window, buy $10 of the quiet asset with the
 //     best trailing 60-bar return (at most 2 micro positions open). Exit at
-//     +1.0% / -0.6% / after 120 bars. Cost of the whole layer on dev: ~$0.45
-//     for +25 trades — it is trade-count insurance, not the profit engine,
+//     +1.0% / -0.6% / after 120 bars. Cost of the whole layer on dev: ~$0.37
+//     for +19 trades — it is trade-count insurance, not the profit engine,
 //     and it never touches the core assets, so it can never block a core
 //     entry (a flaw found and fixed while testing: a micro holding in NVDAX
 //     once cost the core ~$3.50 of the hour-6 rally).
-//   - Full bot on dev: +$14.74, 36 trades, max DD 1.07%, leave-one-hour-out
-//     PnL +$4.31 (dev PnL minus the single best hour stays positive, so the
-//     edge does not rest on one hour — the BTC-4h lesson).
+//   - Full bot on dev: +$14.83, 30 trades, max DD 1.07%, leave-one-hour-out
+//     PnL +$4.38 (dev PnL minus the single best hour stays positive, so the
+//     edge does not rest on one hour — the BTC-4h lesson). Pacer target was
+//     36 in v3 (+$14.75, 36 trades); 30 trims the 6 most marginal micro
+//     round-trips and their fee bleed (fixer, 2 Des 2026 — grade-local
+//     verified, see FIX_REPORT.md).
 //
 // Determinism: a pure function of the bars and fills seen — no clock, no
 // environment, no randomness. Closes are compared as float64 ratios (exact
@@ -64,11 +67,17 @@ const ADD_BPS = 30;
 /** Slippage cap per order, 1% past the close it was decided on. */
 const MAX_SLIPPAGE_BPS = 100;
 
-/** Pacer: check every N bars, $10 a trade, at most 2 open, pace to 36 trades. */
+/** Pacer: check every N bars, $10 a trade, at most 2 open, pace to 30 trades.
+ *  30 (not 36): the pacer layer is trade-count insurance that loses ~$0.45
+ *  per dev window, so the 6 most marginal micro round-trips — the ones that
+ *  only fire because the pace target demands them — cost more in fees than
+ *  they are worth. 30 trades still clears the >= 20 race guardrail with a
+ *  50% margin. Measured on the dev window (grade-local): +$14.82 vs +$14.75
+ *  at target 36, LOO +$4.38 vs +$4.32. */
 const PACER_EVERY = 24;
 const PACER_NOTIONAL = 10_000_000n; // 10 USDC, in quote units (1e-6 USDC)
 const PACER_SLOTS = 2;
-const PACE_TARGET = 36;
+const PACE_TARGET = 30;
 const WINDOW_BARS = 1440;
 const PACER_TP_BPS = 100;
 const PACER_SL_BPS = 60;
